@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202b38">
   <meta name="description" content="A small pixel-art sandbox game. Mine, build, and craft in your browser.">
-  <title>Tiny Block Builder - v0.0.4</title>
+  <title>Tiny Block Builder - v0.0.5</title>
   <style>
     :root {
       color-scheme: dark;
@@ -163,7 +163,7 @@
   <main class="game-shell">
     <header>
       <div>
-        <h1>TINY BLOCK BUILDER <span class="subtitle">/ WEB 0.0.4</span></h1>
+        <h1>TINY BLOCK BUILDER <span class="subtitle">/ WEB 0.0.5</span></h1>
         <p class="subtitle">Mine blocks, craft materials, and build your own little world.</p>
       </div>
       <div class="stats" aria-live="polite">
@@ -365,7 +365,7 @@
       function persist() {
         const save = {
           version: 1,
-          gameVersion: "0.0.4-web",
+          gameVersion: "0.0.5-web",
           player: { x: state.x, y: state.y, facingX: state.facingX, facingY: state.facingY },
           inventory: state.inventory,
           tool: state.tool,
@@ -634,7 +634,7 @@
 
       function saveDownload() {
         const save = {
-          version: 1, gameVersion: "0.0.4-web",
+          version: 1, gameVersion: "0.0.5-web",
           player: { x: state.x, y: state.y, facingX: state.facingX, facingY: state.facingY },
           inventory: state.inventory, tool: state.tool, selectedMaterial: state.material,
           settings: { lowGraphics: state.lowGraphics }, world: state.world.flat()
@@ -652,7 +652,7 @@
       function downloadInventory() {
         const blob = new Blob([JSON.stringify({
           version: 1,
-          gameVersion: "0.0.4-web",
+          gameVersion: "0.0.5-web",
           inventory: state.inventory
         }, null, 2)], { type: "application/json" });
         const link = document.createElement("a");

@@ -1,6 +1,6 @@
 # Tiny Block Builder Web
 
-A browser-playable version of Tiny Block Builder. It is a static site: no build step, server, or external game assets are required.
+A browser-playable version of Tiny Block Builder 0.0.5. It is a static site: no build step, server, or external game assets are required.
 
 ## Run locally
 
