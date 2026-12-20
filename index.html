@@ -100,97 +100,6 @@
       touch-action: manipulation;
     }
 
-    .game-controls {
-      display: flex;
-      width: min(100%, 900px);
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin: 12px auto 0;
-    }
-
-    .hotbar {
-      display: grid;
-      min-width: 0;
-      flex: 1;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    .hotbar-slot {
-      display: grid;
-      min-width: 0;
-      min-height: 62px;
-      grid-template-columns: auto auto 1fr;
-      grid-template-rows: 1fr 1fr;
-      align-items: center;
-      justify-items: start;
-      gap: 0 6px;
-      padding: 6px 8px;
-      border-color: #536a7c;
-      background: #202b38eF;
-      text-align: left;
-    }
-
-    .hotbar-slot[aria-pressed="true"] {
-      border: 2px solid #ffd778;
-      background: #493d2d;
-      box-shadow: 0 0 0 1px #17232d;
-    }
-
-    .slot-key {
-      grid-row: 1 / 3;
-      align-self: start;
-      color: #ffdf95;
-      font-size: .75rem;
-    }
-
-    .block-swatch {
-      width: 14px;
-      height: 14px;
-      grid-row: 1 / 3;
-      border: 1px solid #ffffff80;
-      box-shadow: inset -3px -3px #0003, inset 3px 3px #fff3;
-    }
-
-    .slot-label {
-      overflow: hidden;
-      max-width: 100%;
-      color: #f4f7fa;
-      font-size: clamp(.62rem, 1.2vw, .76rem);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .slot-count {
-      color: #bdcbd6;
-      font-size: .75rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .touch-controls {
-      display: grid;
-      flex: 0 0 132px;
-      grid-template-columns: repeat(3, 38px);
-      grid-template-rows: repeat(2, 34px);
-      justify-content: center;
-      gap: 4px;
-    }
-
-    .touch-controls button {
-      min-height: 34px;
-      padding: 0;
-      font-size: 1.1rem;
-      line-height: 1;
-      touch-action: manipulation;
-      user-select: none;
-    }
-
-    .move-up { grid-column: 2; grid-row: 1; }
-    .move-left { grid-column: 1; grid-row: 2; }
-    .move-down { grid-column: 2; grid-row: 2; }
-    .move-right { grid-column: 3; grid-row: 2; }
-
     .panel {
       position: absolute;
       inset: 50% auto auto 50%;
@@ -238,11 +147,6 @@
       .stats { justify-content: flex-start; }
       .toolbar button { flex: 1 1 28%; }
       .spacer { display: none; }
-      .game-controls { flex-direction: column; align-items: stretch; gap: 10px; }
-      .hotbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .hotbar-slot { min-height: 50px; }
-      .touch-controls { flex-basis: auto; align-self: center; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 40px); }
-      .touch-controls button { min-height: 40px; }
       .inventory-grid { gap: 7px; }
       .item-card { padding: 9px; }
     }
@@ -278,41 +182,6 @@
     <section class="stage" aria-label="Game world">
       <canvas id="game" width="900" height="420" tabindex="0"
         aria-label="Pixel-art game world. Use WASD to move, X to mine, and B to build."></canvas>
-
-      <div class="game-controls">
-        <div id="hotbar" class="hotbar" role="group" aria-label="Choose a building material">
-          <button class="hotbar-slot" data-material="wood" aria-pressed="true" title="Select wood (1)">
-            <span class="slot-key">1</span><span class="block-swatch" style="background:#8e5b30"></span>
-            <span class="slot-label">Wood</span><span id="hotbar-wood" class="slot-count">8</span>
-          </button>
-          <button class="hotbar-slot" data-material="stone" aria-pressed="false" title="Select stone (2)">
-            <span class="slot-key">2</span><span class="block-swatch" style="background:#707985"></span>
-            <span class="slot-label">Stone</span><span id="hotbar-stone" class="slot-count">0</span>
-          </button>
-          <button class="hotbar-slot" data-material="dirt" aria-pressed="false" title="Select dirt (3)">
-            <span class="slot-key">3</span><span class="block-swatch" style="background:#915c36"></span>
-            <span class="slot-label">Dirt</span><span id="hotbar-dirt" class="slot-count">0</span>
-          </button>
-          <button class="hotbar-slot" data-material="table" aria-pressed="false" title="Select crafting table (4)">
-            <span class="slot-key">4</span><span class="block-swatch" style="background:#7f4d2a"></span>
-            <span class="slot-label">Table</span><span id="hotbar-table" class="slot-count">0</span>
-          </button>
-          <button class="hotbar-slot" data-material="planks" aria-pressed="false" title="Select planks (5)">
-            <span class="slot-key">5</span><span class="block-swatch" style="background:#be8f52"></span>
-            <span class="slot-label">Planks</span><span id="hotbar-planks" class="slot-count">0</span>
-          </button>
-          <button class="hotbar-slot" data-material="brick" aria-pressed="false" title="Select stone brick (6)">
-            <span class="slot-key">6</span><span class="block-swatch" style="background:#7f868f"></span>
-            <span class="slot-label">Brick</span><span id="hotbar-brick" class="slot-count">0</span>
-          </button>
-        </div>
-        <div class="touch-controls" role="group" aria-label="Move the player">
-          <button class="move-up" data-move="0,-1" aria-label="Move up">↑</button>
-          <button class="move-left" data-move="-1,0" aria-label="Move left">←</button>
-          <button class="move-down" data-move="0,1" aria-label="Move down">↓</button>
-          <button class="move-right" data-move="1,0" aria-label="Move right">→</button>
-        </div>
-      </div>
 
       <section id="inventory-panel" class="panel" aria-labelledby="inventory-title" hidden>
         <h2 id="inventory-title">INVENTORY</h2>
@@ -352,7 +221,7 @@
 
     <footer>
       <span id="status" role="status">Welcome! Chop trees and dig blocks to build.</span>
-      <span class="help">WASD / arrows move · X mine · B place · T switch tool · 1–6 select · C craft · I inventory · Esc close</span>
+      <span class="help">WASD move · X mine · B place · T switch tool · 1–6 select · C craft · I inventory · Esc close</span>
     </footer>
   </main>
   <script>
@@ -381,7 +250,7 @@
         inventory: { wood: 8, stone: 0, dirt: 0, table: 0, planks: 0, brick: 0 },
         tool: "axe", material: "wood", panel: "", lowGraphics: false,
         hoverX: -1, hoverY: -1, status: "Welcome! Chop trees and dig blocks to build.",
-        fps: 60, frames: 0, fpsTime: performance.now(), lastFrame: 0
+        fps: 60, frames: 0, fpsTime: performance.now()
       };
 
       const els = {
@@ -444,12 +313,6 @@
         };
         for (const [name, value] of Object.entries(values)) {
           document.querySelector(`#count-${name}`).textContent = String(value);
-        }
-        for (const material of Material) {
-          document.querySelector(`#hotbar-${material}`).textContent =
-            String(state.inventory[material]);
-          document.querySelector(`[data-material="${material}"]`).setAttribute(
-            "aria-pressed", String(state.material === material));
         }
         els.tool.textContent = state.tool === "axe" ? "Axe" : "Pickaxe";
         els.material.textContent = Label[state.material];
@@ -678,12 +541,7 @@
         else ctx.fillRect(x + 20, y + 10, 10, 4);
       }
 
-      function render(now = performance.now()) {
-        if (state.lastFrame && now - state.lastFrame < 1000 / 60 - 0.5) {
-          requestAnimationFrame(render);
-          return;
-        }
-        state.lastFrame = now;
+      function render() {
         ctx.fillStyle = "#87caeb";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         for (let y = 0; y < HEIGHT; y++) {
@@ -695,12 +553,12 @@
           ctx.lineWidth = 2;
           ctx.strokeRect(state.hoverX * TILE + 2, state.hoverY * TILE + 2, TILE - 4, TILE - 4);
         }
-        const clockNow = performance.now();
+        const now = performance.now();
         state.frames++;
-        if (clockNow - state.fpsTime >= 1000) {
-          state.fps = Math.round(state.frames * 1000 / (clockNow - state.fpsTime));
+        if (now - state.fpsTime >= 1000) {
+          state.fps = Math.round(state.frames * 1000 / (now - state.fpsTime));
           state.frames = 0;
-          state.fpsTime = clockNow;
+          state.fpsTime = now;
           els.fps.textContent = String(state.fps);
         }
         requestAnimationFrame(render);
@@ -708,7 +566,7 @@
 
       function selectMaterial(material) {
         state.material = material;
-        updateHud();
+        els.material.textContent = Label[material];
         setStatus(`Selected ${Label[material]} for building.`);
         persist();
       }
@@ -728,8 +586,8 @@
           state.x = nx;
           state.y = ny;
           setStatus("Moved.");
+          persist();
         } else setStatus("That tile is blocked. Mine it first.");
-        persist();
       }
 
       function saveDownload() {
@@ -768,13 +626,6 @@
         if (state.panel) setStatus("Close the open panel before placing a block.");
         else build(state.x + state.facingX, state.y + state.facingY);
       });
-      document.querySelectorAll("[data-material]").forEach(button =>
-        button.addEventListener("click", () => selectMaterial(button.dataset.material)));
-      document.querySelectorAll("[data-move]").forEach(button =>
-        button.addEventListener("click", () => {
-          const [dx, dy] = button.dataset.move.split(",").map(Number);
-          move(dx, dy);
-        }));
       document.querySelector("#craft-button").addEventListener("click", () => {
         state.panel = state.panel === "craft" ? "" : "craft";
         renderPanels();
