@@ -117,6 +117,12 @@
     .panel[hidden] { display: none; }
     .panel h2 { margin: 0 0 14px; color: #ffe69a; letter-spacing: .08em; }
     .panel-note { color: #c1d0dc; font-size: .92rem; }
+    #help-panel { width: min(650px, calc(100% - 32px)); }
+    .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .guide-card { border: 1px solid #506478; border-radius: 5px; padding: 10px 12px; background: #2d3b49; }
+    .guide-card h3 { margin: 0 0 5px; color: #ffdf95; font-size: .98rem; }
+    .guide-card p { margin: 0; color: #d3dde5; font-size: .88rem; line-height: 1.45; }
+    kbd { border: 1px solid #71879a; border-radius: 3px; padding: 1px 5px; background: #202b38; color: #fff; font: inherit; font-size: .82em; }
     .inventory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .item-card { border: 1px solid #506478; border-radius: 5px; padding: 12px; background: #2d3b49; }
     .item-card span { display: block; color: #bdcbd6; font-size: .86rem; }
@@ -149,6 +155,7 @@
       .spacer { display: none; }
       .inventory-grid { gap: 7px; }
       .item-card { padding: 9px; }
+      .guide-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -171,6 +178,7 @@
       <button id="place-button" class="primary" title="Place the selected block in front of you (B)">＋ Place</button>
       <button id="craft-button" title="Open crafting (C)">Craft</button>
       <button id="inventory-button" title="Open inventory (I)">Inventory</button>
+      <button id="help-button" title="Learn how to play (H)">How to play</button>
       <span class="spacer"></span>
       <button id="save-button" title="Save and download a JSON save">Save JSON</button>
       <button id="load-button" title="Load a JSON save from your device">Load JSON</button>
@@ -217,6 +225,38 @@
         <p class="panel-note">Simplifies tile details. The game targets 60 frames per second.</p>
         <div class="panel-actions"><button class="close-button" data-close>Close settings</button></div>
       </section>
+
+      <section id="help-panel" class="panel" aria-labelledby="help-title" hidden>
+        <h2 id="help-title">HOW TO PLAY</h2>
+        <div class="guide-grid">
+          <article class="guide-card">
+            <h3>Move</h3>
+            <p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys to move one block. Your player cannot walk through blocks.</p>
+          </article>
+          <article class="guide-card">
+            <h3>Mine resources</h3>
+            <p>Left-click a block or face it and press <kbd>X</kbd>. Use the axe for trees and the pickaxe for dirt and stone. Press <kbd>T</kbd> to switch tools.</p>
+          </article>
+          <article class="guide-card">
+            <h3>Build</h3>
+            <p>Choose a material with <kbd>1</kbd>–<kbd>6</kbd>, then press <kbd>B</kbd>, click <strong>Place</strong>, or right-click an empty block.</p>
+          </article>
+          <article class="guide-card">
+            <h3>Craft a table</h3>
+            <p>Open <strong>Craft</strong> or press <kbd>C</kbd>. Crafting costs 4 wood. Select the table with <kbd>4</kbd>, then place it next to your player.</p>
+          </article>
+          <article class="guide-card">
+            <h3>Use the table</h3>
+            <p>Click a placed crafting table to open it. At least one table must be placed before you can craft planks or stone bricks.</p>
+          </article>
+          <article class="guide-card">
+            <h3>Inventory and saves</h3>
+            <p>Open <strong>Inventory</strong> or press <kbd>I</kbd>. Your browser saves as you play. Use <strong>Save JSON</strong> for a backup and <strong>Load JSON</strong> to restore one.</p>
+          </article>
+        </div>
+        <p class="panel-note">Tip: press <kbd>Esc</kbd> to close any panel. Open Settings for low graphics mode.</p>
+        <div class="panel-actions"><button class="close-button" data-close>Close guide</button></div>
+      </section>
     </section>
 
     <footer>
@@ -261,6 +301,7 @@
         inventory: document.querySelector("#inventory-panel"),
         craft: document.querySelector("#craft-panel"),
         settings: document.querySelector("#settings-panel"),
+        help: document.querySelector("#help-panel"),
         craftHint: document.querySelector("#craft-hint"),
         lowGraphics: document.querySelector("#low-graphics"),
         file: document.querySelector("#load-file")
@@ -288,6 +329,7 @@
         els.inventory.hidden = state.panel !== "inventory";
         els.craft.hidden = state.panel !== "craft";
         els.settings.hidden = state.panel !== "settings";
+        els.help.hidden = state.panel !== "help";
         els.craftHint.textContent = hasTable()
           ? "Crafting table ready. Select blocks with 4/5/6, then press Place, B, or right-click."
           : "Craft a table, close this panel, then use Place, B, or right-click.";
@@ -638,6 +680,10 @@
         state.panel = state.panel === "settings" ? "" : "settings";
         renderPanels();
       });
+      document.querySelector("#help-button").addEventListener("click", () => {
+        state.panel = state.panel === "help" ? "" : "help";
+        renderPanels();
+      });
       document.querySelector("#save-button").addEventListener("click", saveDownload);
       document.querySelector("#inventory-export").addEventListener("click", downloadInventory);
       document.querySelector("#load-button").addEventListener("click", () => els.file.click());
@@ -710,6 +756,7 @@
           else if (key === "i") { state.panel = state.panel === "inventory" ? "" : "inventory"; renderPanels(); }
           else if (key === "c") { state.panel = state.panel === "craft" ? "" : "craft"; renderPanels(); }
           else if (key === "f1") { state.panel = state.panel === "settings" ? "" : "settings"; renderPanels(); }
+          else if (key === "h" || key === "?") { state.panel = state.panel === "help" ? "" : "help"; renderPanels(); }
           return;
         }
         if (key === "escape") return;
@@ -723,6 +770,7 @@
         else if (key === "c") { state.panel = "craft"; renderPanels(); }
         else if (key === "i") { state.panel = "inventory"; renderPanels(); }
         else if (key === "f1") { state.panel = "settings"; renderPanels(); }
+        else if (key === "h" || key === "?") { state.panel = "help"; renderPanels(); }
         else if (/^[1-6]$/.test(key)) selectMaterial(Material[Number(key) - 1]);
       });
 
