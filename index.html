@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202b38">
+  <meta name="description" content="A small pixel-art sandbox game. Mine, build, and craft in your browser.">
+  <title>Tiny Block Builder - v0.0.4</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #101923;
+      color: #f4f7fa;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 18px;
+      background:
+        radial-gradient(ellipse at 50% 0%, #233749 0, transparent 56%),
+        #101923;
+    }
+
+    button, select {
+      min-height: 38px;
+      border: 1px solid #71879a;
+      border-radius: 5px;
+      padding: 7px 12px;
+      background: #2b3a4b;
+      color: #f4f7fa;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover { background: #3a5268; border-color: #ffd778; }
+    button:focus-visible, select:focus-visible, canvas:focus-visible {
+      outline: 3px solid #ffd778;
+      outline-offset: 2px;
+    }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+
+    .game-shell {
+      width: min(100%, 1120px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid #556b7e;
+      border-radius: 10px;
+      background: #202b38;
+      box-shadow: 0 24px 70px #0008;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: start;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid #425569;
+    }
+
+    h1 { margin: 0; font-size: clamp(1.05rem, 3vw, 1.55rem); letter-spacing: .04em; }
+    .subtitle { margin: 5px 0 0; color: #b9c9d6; font-size: .9rem; }
+    .stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 14px; color: #d6e0e8; font-size: .88rem; }
+    .stats strong { color: #ffdf95; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #425569;
+    }
+
+    .toolbar .primary { border-color: #e6bd68; background: #624c2c; }
+    .toolbar .primary:hover { background: #80643a; }
+    .spacer { flex: 1; }
+
+    .stage {
+      position: relative;
+      padding: clamp(8px, 2vw, 20px);
+      background: linear-gradient(#87caeb 0 100%);
+    }
+
+    canvas {
+      display: block;
+      width: min(100%, 900px);
+      height: auto;
+      margin: auto;
+      border: 2px solid #d5e8f1;
+      border-radius: 4px;
+      background: #87caeb;
+      image-rendering: pixelated;
+      touch-action: manipulation;
+    }
+
+    .panel {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: min(530px, calc(100% - 32px));
+      max-height: calc(100% - 28px);
+      overflow: auto;
+      transform: translate(-50%, -50%);
+      border: 3px solid #ffd778;
+      border-radius: 7px;
+      padding: 18px;
+      background: #202b38f5;
+      box-shadow: 0 16px 40px #0008;
+    }
+
+    .panel[hidden] { display: none; }
+    .panel h2 { margin: 0 0 14px; color: #ffe69a; letter-spacing: .08em; }
+    .panel-note { color: #c1d0dc; font-size: .92rem; }
+    .inventory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .item-card { border: 1px solid #506478; border-radius: 5px; padding: 12px; background: #2d3b49; }
+    .item-card span { display: block; color: #bdcbd6; font-size: .86rem; }
+    .item-card strong { display: block; margin-top: 3px; color: #fff; font-size: 1.2rem; }
+    .recipe-list { display: grid; gap: 9px; }
+    .recipe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #52677b; border-radius: 5px; padding: 10px; background: #2d3b49; }
+    .recipe span { flex: 1 1 230px; }
+    .panel-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .close-button { background: #45698f; }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid #425569;
+      color: #e1e7ed;
+      font-size: .9rem;
+    }
+
+    .help { color: #b9c9d6; }
+    #load-file { display: none; }
+
+    @media (max-width: 620px) {
+      body { padding: 8px; }
+      header { grid-template-columns: 1fr; }
+      .stats { justify-content: flex-start; }
+      .toolbar button { flex: 1 1 28%; }
+      .spacer { display: none; }
+      .inventory-grid { gap: 7px; }
+      .item-card { padding: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header>
+      <div>
+        <h1>TINY BLOCK BUILDER <span class="subtitle">/ WEB 0.0.4</span></h1>
+        <p class="subtitle">Mine blocks, craft materials, and build your own little world.</p>
+      </div>
+      <div class="stats" aria-live="polite">
+        <span><strong id="fps">60</strong> FPS</span>
+        <span>Tool: <strong id="tool-label">Axe</strong></span>
+        <span>Build: <strong id="material-label">Wood</strong></span>
+      </div>
+    </header>
+
+    <nav class="toolbar" aria-label="Game controls">
+      <button id="mine-button" title="Mine the tile in front of you (X)">⛏ Mine</button>
+      <button id="place-button" class="primary" title="Place the selected block in front of you (B)">＋ Place</button>
+      <button id="craft-button" title="Open crafting (C)">Craft</button>
+      <button id="inventory-button" title="Open inventory (I)">Inventory</button>
+      <span class="spacer"></span>
+      <button id="save-button" title="Save and download a JSON save">Save JSON</button>
+      <button id="load-button" title="Load a JSON save from your device">Load JSON</button>
+      <button id="settings-button" title="Game settings">Settings</button>
+      <button id="restart-button" title="Start a new world">Restart</button>
+      <input id="load-file" type="file" accept=".json,application/json">
+    </nav>
+
+    <section class="stage" aria-label="Game world">
+      <canvas id="game" width="900" height="420" tabindex="0"
+        aria-label="Pixel-art game world. Use WASD to move, X to mine, and B to build."></canvas>
+
+      <section id="inventory-panel" class="panel" aria-labelledby="inventory-title" hidden>
+        <h2 id="inventory-title">INVENTORY</h2>
+        <div class="inventory-grid">
+          <div class="item-card"><span>Wood</span><strong id="count-wood">0</strong></div>
+          <div class="item-card"><span>Crafting tables</span><strong id="count-tables">0</strong></div>
+          <div class="item-card"><span>Stone</span><strong id="count-stone">0</strong></div>
+          <div class="item-card"><span>Wood planks</span><strong id="count-planks">0</strong></div>
+          <div class="item-card"><span>Dirt</span><strong id="count-dirt">0</strong></div>
+          <div class="item-card"><span>Stone bricks</span><strong id="count-bricks">0</strong></div>
+        </div>
+        <p class="panel-note">Your inventory is saved in this browser. Use Save JSON to download a backup.</p>
+        <div class="panel-actions">
+          <button id="inventory-export">Download inventory.json</button>
+          <button class="close-button" data-close>Close inventory</button>
+        </div>
+      </section>
+
+      <section id="craft-panel" class="panel" aria-labelledby="craft-title" hidden>
+        <h2 id="craft-title">CRAFTING</h2>
+        <div class="recipe-list">
+          <div class="recipe"><span>Crafting table — 4 wood → 1 table</span><button data-craft="table">Craft table</button></div>
+          <div class="recipe"><span>Wood planks — 1 wood → 4 planks (at a table)</span><button data-craft="planks">Craft planks</button></div>
+          <div class="recipe"><span>Stone bricks — 2 stone → 1 brick (at a table)</span><button data-craft="brick">Craft brick</button></div>
+        </div>
+        <p id="craft-hint" class="panel-note"></p>
+        <div class="panel-actions"><button class="close-button" data-close>Close crafting</button></div>
+      </section>
+
+      <section id="settings-panel" class="panel" aria-labelledby="settings-title" hidden>
+        <h2 id="settings-title">SETTINGS</h2>
+        <label><input id="low-graphics" type="checkbox"> Low graphics mode</label>
+        <p class="panel-note">Simplifies tile details. The game targets 60 frames per second.</p>
+        <div class="panel-actions"><button class="close-button" data-close>Close settings</button></div>
+      </section>
+    </section>
+
+    <footer>
+      <span id="status" role="status">Welcome! Chop trees and dig blocks to build.</span>
+      <span class="help">WASD move · X mine · B place · T switch tool · 1–6 select · C craft · I inventory · Esc close</span>
+    </footer>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const WIDTH = 30;
+      const HEIGHT = 14;
+      const TILE = 30;
+      const SAVE_KEY = "tiny-block-builder-web-save-v1";
+      const INVENTORY_KEY = "tiny-block-builder-web-inventory-v1";
+      const Tile = { EMPTY: 0, DIRT: 1, GRASS: 2, STONE: 3, WOOD: 4, LEAVES: 5, TABLE: 6, PLANKS: 7, BRICK: 8 };
+      const Material = ["wood", "stone", "dirt", "table", "planks", "brick"];
+      const Label = { wood: "Wood", stone: "Stone", dirt: "Dirt", table: "Crafting table", planks: "Planks", brick: "Stone brick" };
+      const TileFor = { wood: Tile.WOOD, stone: Tile.STONE, dirt: Tile.DIRT, table: Tile.TABLE, planks: Tile.PLANKS, brick: Tile.BRICK };
+      const KeyFor = { wood: "1", stone: "2", dirt: "3", table: "4", planks: "5", brick: "6" };
+      const canvas = document.querySelector("#game");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) {
+        document.querySelector("#status").textContent = "Your browser could not start the game canvas.";
+        return;
+      }
+
+      const state = {
+        world: [],
+        x: 2, y: 7, facingX: 1, facingY: 0,
+        inventory: { wood: 8, stone: 0, dirt: 0, table: 0, planks: 0, brick: 0 },
+        tool: "axe", material: "wood", panel: "", lowGraphics: false,
+        hoverX: -1, hoverY: -1, status: "Welcome! Chop trees and dig blocks to build.",
+        fps: 60, frames: 0, fpsTime: performance.now()
+      };
+
+      const els = {
+        status: document.querySelector("#status"),
+        fps: document.querySelector("#fps"),
+        tool: document.querySelector("#tool-label"),
+        material: document.querySelector("#material-label"),
+        inventory: document.querySelector("#inventory-panel"),
+        craft: document.querySelector("#craft-panel"),
+        settings: document.querySelector("#settings-panel"),
+        craftHint: document.querySelector("#craft-hint"),
+        lowGraphics: document.querySelector("#low-graphics"),
+        file: document.querySelector("#load-file")
+      };
+
+      function newWorld() {
+        state.world = Array.from({ length: HEIGHT }, (_, y) =>
+          Array.from({ length: WIDTH }, () => y < 8 ? Tile.EMPTY : y === 8 ? Tile.GRASS : y < 11 ? Tile.DIRT : Tile.STONE));
+        for (const x of [8, 16, 24]) {
+          state.world[6][x] = Tile.WOOD;
+          state.world[7][x] = Tile.WOOD;
+          for (let leafX = x - 1; leafX <= x + 1; leafX++) {
+            state.world[4][leafX] = Tile.LEAVES;
+            state.world[5][leafX] = Tile.LEAVES;
+          }
+        }
+      }
+
+      function closePanels() {
+        state.panel = "";
+        renderPanels();
+      }
+
+      function renderPanels() {
+        els.inventory.hidden = state.panel !== "inventory";
+        els.craft.hidden = state.panel !== "craft";
+        els.settings.hidden = state.panel !== "settings";
+        els.craftHint.textContent = hasTable()
+          ? "Crafting table ready. Select blocks with 4/5/6, then press Place, B, or right-click."
+          : "Craft a table, close this panel, then use Place, B, or right-click.";
+      }
+
+      function setStatus(message) {
+        state.status = message;
+        els.status.textContent = message;
+      }
+
+      function hasTable() {
+        return state.world.some(row => row.includes(Tile.TABLE));
+      }
+
+      function updateHud() {
+        const values = {
+          wood: state.inventory.wood,
+          stone: state.inventory.stone,
+          dirt: state.inventory.dirt,
+          tables: state.inventory.table,
+          planks: state.inventory.planks,
+          bricks: state.inventory.brick
+        };
+        for (const [name, value] of Object.entries(values)) {
+          document.querySelector(`#count-${name}`).textContent = String(value);
+        }
+        els.tool.textContent = state.tool === "axe" ? "Axe" : "Pickaxe";
+        els.material.textContent = Label[state.material];
+        els.fps.textContent = String(state.fps);
+        els.lowGraphics.checked = state.lowGraphics;
+      }
+
+      function persist() {
+        const save = {
+          version: 1,
+          gameVersion: "0.0.4-web",
+          player: { x: state.x, y: state.y, facingX: state.facingX, facingY: state.facingY },
+          inventory: state.inventory,
+          tool: state.tool,
+          selectedMaterial: state.material,
+          settings: { lowGraphics: state.lowGraphics },
+          world: state.world.flat()
+        };
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+          localStorage.setItem(INVENTORY_KEY, JSON.stringify({
+            version: 1, inventory: state.inventory
+          }));
+        } catch (error) {
+          setStatus(`Could not save in this browser: ${error.message}`);
+        }
+      }
+
+      function validSave(save) {
+        const inventory = save?.inventory;
+        const player = save?.player;
+        const materialsValid = inventory && Material.every(key =>
+          Number.isSafeInteger(inventory[key]) && inventory[key] >= 0);
+        const directionValid = player &&
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) =>
+            player.facingX === x && player.facingY === y);
+        return save?.version === 1 &&
+          Array.isArray(save.world) && save.world.length === WIDTH * HEIGHT &&
+          save.world.every(tile => Number.isInteger(tile) && tile >= Tile.EMPTY && tile <= Tile.BRICK) &&
+          materialsValid && player &&
+          Number.isInteger(player.x) && player.x >= 0 && player.x < WIDTH &&
+          Number.isInteger(player.y) && player.y >= 0 && player.y < HEIGHT &&
+          directionValid && save.world[player.y * WIDTH + player.x] === Tile.EMPTY &&
+          ["axe", "pickaxe"].includes(save.tool) && Material.includes(save.selectedMaterial) &&
+          typeof save.settings?.lowGraphics === "boolean";
+      }
+
+      function normalizeSave(save) {
+        if ([2, 3, 4].includes(save?.version) && save.player && save.inventory) {
+          const inventory = save.inventory;
+          const nativeMaterial = {
+            wood: "wood",
+            stone: "stone",
+            dirt: "dirt",
+            craftingTable: "table",
+            planks: "planks",
+            stoneBrick: "brick"
+          }[save.selectedMaterial];
+          const lowGraphics = save.settings?.lowGraphics;
+          return {
+            version: 1,
+            player: save.player,
+            inventory: {
+              wood: inventory.wood,
+              stone: inventory.stone,
+              dirt: inventory.dirt,
+              table: inventory.craftingTables ?? 0,
+              planks: inventory.planks ?? 0,
+              brick: inventory.stoneBricks ?? 0
+            },
+            tool: save.tool,
+            selectedMaterial: nativeMaterial,
+            settings: { lowGraphics: lowGraphics === true || lowGraphics === 1 },
+            world: save.world
+          };
+        }
+        return save;
+      }
+
+      function loadObject(save) {
+        save = normalizeSave(save);
+        if (!validSave(save)) throw new Error("Save file has invalid or unsupported game data.");
+        state.world = Array.from({ length: HEIGHT }, (_, y) =>
+          save.world.slice(y * WIDTH, (y + 1) * WIDTH));
+        state.x = save.player.x;
+        state.y = save.player.y;
+        state.facingX = save.player.facingX;
+        state.facingY = save.player.facingY;
+        state.inventory = { ...save.inventory };
+        state.tool = save.tool;
+        state.material = save.selectedMaterial;
+        state.lowGraphics = save.settings.lowGraphics;
+        updateHud();
+        renderPanels();
+        persist();
+      }
+
+      function collectResources() {
+        const inv = state.inventory;
+        document.querySelector("#count-wood").textContent = String(inv.wood);
+        document.querySelector("#count-stone").textContent = String(inv.stone);
+        document.querySelector("#count-dirt").textContent = String(inv.dirt);
+        document.querySelector("#count-tables").textContent = String(inv.table);
+        document.querySelector("#count-planks").textContent = String(inv.planks);
+        document.querySelector("#count-bricks").textContent = String(inv.brick);
+      }
+
+      function tileAt(x, y) {
+        return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT ? state.world[y][x] : Tile.EMPTY;
+      }
+
+      function mine(x, y) {
+        if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT || state.world[y][x] === Tile.EMPTY) {
+          setStatus("There is no block there.");
+          return;
+        }
+        const tile = state.world[y][x];
+        const axeTiles = [Tile.WOOD, Tile.LEAVES, Tile.TABLE, Tile.PLANKS];
+        const pickTiles = [Tile.GRASS, Tile.DIRT, Tile.STONE, Tile.BRICK];
+        if (state.tool === "axe" && axeTiles.includes(tile)) {
+          if (tile === Tile.WOOD) state.inventory.wood++;
+          if (tile === Tile.TABLE) state.inventory.table++;
+          if (tile === Tile.PLANKS) state.inventory.planks++;
+          state.world[y][x] = Tile.EMPTY;
+          setStatus(tile === Tile.LEAVES ? "Cleared some leaves." : `Collected ${tile === Tile.TABLE ? "a crafting table" : tile === Tile.PLANKS ? "a plank" : "1 wood"}.`);
+        } else if (state.tool === "pickaxe" && pickTiles.includes(tile)) {
+          if (tile === Tile.STONE) state.inventory.stone++;
+          else if (tile === Tile.BRICK) state.inventory.brick++;
+          else state.inventory.dirt++;
+          state.world[y][x] = Tile.EMPTY;
+          setStatus(tile === Tile.STONE ? "Collected 1 stone." : tile === Tile.BRICK ? "Collected 1 stone brick." : "Collected 1 dirt.");
+        } else {
+          setStatus("Wrong tool. Use the axe for wood and the pickaxe for ground or stone.");
+        }
+        updateHud();
+        collectResources();
+        persist();
+      }
+
+      function build(x, y) {
+        if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) {
+          setStatus("That is outside the world.");
+          return;
+        }
+        if ((x === state.x && y === state.y) || state.world[y][x] !== Tile.EMPTY) {
+          setStatus("Choose an empty tile that is not occupied.");
+          return;
+        }
+        if (state.inventory[state.material] < 1) {
+          setStatus(`You do not have any ${Label[state.material]}.`);
+          return;
+        }
+        state.world[y][x] = TileFor[state.material];
+        state.inventory[state.material]--;
+        setStatus(`${Label[state.material]} block placed.`);
+        updateHud();
+        collectResources();
+        persist();
+      }
+
+      function craft(kind) {
+        const inv = state.inventory;
+        if (kind === "table") {
+          if (inv.wood < 4) return setStatus("A crafting table costs 4 wood.");
+          inv.wood -= 4;
+          inv.table++;
+          state.material = "table";
+          setStatus("Crafted a table. Close this panel, then use Place, B, or right-click.");
+        } else if (!hasTable()) {
+          return setStatus("Place a crafting table first.");
+        } else if (kind === "planks") {
+          if (inv.wood < 1) return setStatus("Wood planks cost 1 wood.");
+          inv.wood--;
+          inv.planks += 4;
+          setStatus("Crafted 4 wood planks.");
+        } else {
+          if (inv.stone < 2) return setStatus("Stone bricks cost 2 stone.");
+          inv.stone -= 2;
+          inv.brick++;
+          setStatus("Crafted 1 stone brick.");
+        }
+        updateHud();
+        collectResources();
+        renderPanels();
+        persist();
+      }
+
+      function drawTile(tile, x, y) {
+        const colors = {
+          [Tile.DIRT]: "#915c36", [Tile.GRASS]: "#68b74a", [Tile.STONE]: "#707985",
+          [Tile.WOOD]: "#8e5b30", [Tile.LEAVES]: "#35914e", [Tile.TABLE]: "#7f4d2a",
+          [Tile.PLANKS]: "#be8f52", [Tile.BRICK]: "#7f868f"
+        };
+        if (tile === Tile.EMPTY) return;
+        ctx.fillStyle = colors[tile] || "#87caeb";
+        ctx.fillRect(x, y, TILE, TILE);
+        if (!state.lowGraphics) {
+          ctx.fillStyle = "rgba(255,255,255,.19)";
+          ctx.fillRect(x + 3, y + 3, 5, 4);
+          ctx.fillStyle = "rgba(25,33,40,.35)";
+          ctx.fillRect(x, y + TILE - 3, TILE, 3);
+          if (tile === Tile.TABLE || tile === Tile.PLANKS || tile === Tile.BRICK) {
+            ctx.fillStyle = "rgba(30,35,42,.58)";
+            ctx.fillRect(x + 14, y, 2, TILE);
+            ctx.fillRect(x, y + 14, TILE, 2);
+          }
+        }
+        ctx.strokeStyle = "rgba(29,40,47,.38)";
+        ctx.strokeRect(x + .5, y + .5, TILE - 1, TILE - 1);
+      }
+
+      function drawPlayer() {
+        const x = state.x * TILE;
+        const y = state.y * TILE;
+        ctx.fillStyle = "#f4c28b";
+        ctx.fillRect(x + 8, y + 5, 14, 13);
+        ctx.fillStyle = "#3e77cd";
+        ctx.fillRect(x + 6, y + 16, 18, 9);
+        ctx.fillStyle = "#302f3a";
+        ctx.fillRect(x + 7, y + 24, 6, 5);
+        ctx.fillRect(x + 17, y + 24, 6, 5);
+        ctx.fillStyle = "#65452c";
+        ctx.fillRect(x + (state.facingX < 0 ? 2 : 23), y + 14, 5, 10);
+        ctx.fillStyle = "#c5d0d5";
+        if (state.tool === "axe") ctx.fillRect(x + (state.facingX < 0 ? 1 : 25), y + 11, 6, 8);
+        else ctx.fillRect(x + 20, y + 10, 10, 4);
+      }
+
+      function render() {
+        ctx.fillStyle = "#87caeb";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (let y = 0; y < HEIGHT; y++) {
+          for (let x = 0; x < WIDTH; x++) drawTile(state.world[y][x], x * TILE, y * TILE);
+        }
+        drawPlayer();
+        if (state.hoverX >= 0 && state.hoverY >= 0) {
+          ctx.strokeStyle = "#fff77e";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(state.hoverX * TILE + 2, state.hoverY * TILE + 2, TILE - 4, TILE - 4);
+        }
+        const now = performance.now();
+        state.frames++;
+        if (now - state.fpsTime >= 1000) {
+          state.fps = Math.round(state.frames * 1000 / (now - state.fpsTime));
+          state.frames = 0;
+          state.fpsTime = now;
+          els.fps.textContent = String(state.fps);
+        }
+        requestAnimationFrame(render);
+      }
+
+      function selectMaterial(material) {
+        state.material = material;
+        els.material.textContent = Label[material];
+        setStatus(`Selected ${Label[material]} for building.`);
+        persist();
+      }
+
+      function mineAhead() {
+        state.tool = "pickaxe";
+        updateHud();
+        mine(state.x + state.facingX, state.y + state.facingY);
+      }
+
+      function move(dx, dy) {
+        state.facingX = dx;
+        state.facingY = dy;
+        const nx = state.x + dx;
+        const ny = state.y + dy;
+        if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT && tileAt(nx, ny) === Tile.EMPTY) {
+          state.x = nx;
+          state.y = ny;
+          setStatus("Moved.");
+          persist();
+        } else setStatus("That tile is blocked. Mine it first.");
+      }
+
+      function saveDownload() {
+        const save = {
+          version: 1, gameVersion: "0.0.4-web",
+          player: { x: state.x, y: state.y, facingX: state.facingX, facingY: state.facingY },
+          inventory: state.inventory, tool: state.tool, selectedMaterial: state.material,
+          settings: { lowGraphics: state.lowGraphics }, world: state.world.flat()
+        };
+        const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "customgame_save.json";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        persist();
+        setStatus("Game saved in this browser and downloaded as customgame_save.json.");
+      }
+
+      function downloadInventory() {
+        const blob = new Blob([JSON.stringify({
+          version: 1,
+          gameVersion: "0.0.4-web",
+          inventory: state.inventory
+        }, null, 2)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "inventory.json";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        setStatus("Inventory downloaded as inventory.json.");
+      }
+
+      document.querySelector("#mine-button").addEventListener("click", mineAhead);
+      document.querySelector("#place-button").addEventListener("click", () => {
+        if (state.panel) setStatus("Close the open panel before placing a block.");
+        else build(state.x + state.facingX, state.y + state.facingY);
+      });
+      document.querySelector("#craft-button").addEventListener("click", () => {
+        state.panel = state.panel === "craft" ? "" : "craft";
+        renderPanels();
+      });
+      document.querySelector("#inventory-button").addEventListener("click", () => {
+        state.panel = state.panel === "inventory" ? "" : "inventory";
+        renderPanels();
+      });
+      document.querySelector("#settings-button").addEventListener("click", () => {
+        state.panel = state.panel === "settings" ? "" : "settings";
+        renderPanels();
+      });
+      document.querySelector("#save-button").addEventListener("click", saveDownload);
+      document.querySelector("#inventory-export").addEventListener("click", downloadInventory);
+      document.querySelector("#load-button").addEventListener("click", () => els.file.click());
+      document.querySelector("#restart-button").addEventListener("click", () => {
+        if (!confirm("Start a new world? This replaces the browser's saved game. Download a JSON backup first if you need one.")) return;
+        newWorld();
+        state.x = 2; state.y = 7; state.facingX = 1; state.facingY = 0;
+        state.inventory = { wood: 8, stone: 0, dirt: 0, table: 0, planks: 0, brick: 0 };
+        state.tool = "axe"; state.material = "wood"; state.panel = "";
+        renderPanels(); updateHud(); collectResources(); persist();
+        setStatus("New world started.");
+      });
+      document.querySelectorAll("[data-close]").forEach(button =>
+        button.addEventListener("click", closePanels));
+      document.querySelectorAll("[data-craft]").forEach(button =>
+        button.addEventListener("click", () => craft(button.dataset.craft)));
+      els.lowGraphics.addEventListener("change", () => {
+        state.lowGraphics = els.lowGraphics.checked;
+        persist();
+        setStatus(state.lowGraphics ? "Low graphics mode enabled." : "Low graphics mode disabled.");
+      });
+
+      els.file.addEventListener("change", async () => {
+        const file = els.file.files?.[0];
+        if (!file) return;
+        try {
+          if (file.size > 65536) throw new Error("Save file is too large.");
+          loadObject(JSON.parse(await file.text()));
+          setStatus("Game loaded from JSON.");
+        } catch (error) {
+          setStatus(`Could not load save: ${error.message}`);
+        } finally {
+          els.file.value = "";
+        }
+      });
+
+      function canvasTile(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.floor((event.clientX - rect.left) * canvas.width / rect.width / TILE),
+          y: Math.floor((event.clientY - rect.top) * canvas.height / rect.height / TILE)
+        };
+      }
+
+      canvas.addEventListener("pointermove", event => {
+        const { x, y } = canvasTile(event);
+        state.hoverX = x >= 0 && x < WIDTH ? x : -1;
+        state.hoverY = y >= 0 && y < HEIGHT ? y : -1;
+      });
+      canvas.addEventListener("pointerleave", () => { state.hoverX = -1; state.hoverY = -1; });
+      canvas.addEventListener("contextmenu", event => event.preventDefault());
+      canvas.addEventListener("pointerdown", event => {
+        const { x, y } = canvasTile(event);
+        if (event.button === 2) {
+          if (!state.panel) build(x, y);
+        } else if (state.panel) {
+          return;
+        } else if (tileAt(x, y) === Tile.TABLE) {
+          state.panel = "craft";
+          renderPanels();
+          setStatus("Crafting table opened.");
+        } else mine(x, y);
+      });
+
+      window.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const key = event.key.toLowerCase();
+        if (state.panel) {
+          if (key === "escape") closePanels();
+          else if (key === "i") { state.panel = state.panel === "inventory" ? "" : "inventory"; renderPanels(); }
+          else if (key === "c") { state.panel = state.panel === "craft" ? "" : "craft"; renderPanels(); }
+          else if (key === "f1") { state.panel = state.panel === "settings" ? "" : "settings"; renderPanels(); }
+          return;
+        }
+        if (key === "escape") return;
+        if (key === "w" || key === "arrowup") { event.preventDefault(); move(0, -1); }
+        else if (key === "s" || key === "arrowdown") { event.preventDefault(); move(0, 1); }
+        else if (key === "a" || key === "arrowleft") { event.preventDefault(); move(-1, 0); }
+        else if (key === "d" || key === "arrowright") { event.preventDefault(); move(1, 0); }
+        else if (key === "x") mine(state.x + state.facingX, state.y + state.facingY);
+        else if (key === "b") build(state.x + state.facingX, state.y + state.facingY);
+        else if (key === "t") { state.tool = state.tool === "axe" ? "pickaxe" : "axe"; updateHud(); setStatus(`Selected ${state.tool}.`); persist(); }
+        else if (key === "c") { state.panel = "craft"; renderPanels(); }
+        else if (key === "i") { state.panel = "inventory"; renderPanels(); }
+        else if (key === "f1") { state.panel = "settings"; renderPanels(); }
+        else if (/^[1-6]$/.test(key)) selectMaterial(Material[Number(key) - 1]);
+      });
+
+      newWorld();
+      try {
+        const stored = localStorage.getItem(SAVE_KEY);
+        if (stored) {
+          try { loadObject(JSON.parse(stored)); }
+          catch (error) { setStatus(`Saved browser game is invalid: ${error.message}`); }
+        }
+      } catch (error) {
+        setStatus(`Browser storage is unavailable: ${error.message}`);
+      }
+      updateHud();
+      collectResources();
+      renderPanels();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
