@@ -22,3 +22,7 @@ Create a GitHub repository and upload the contents of this folder to its root. I
 - **Save JSON** downloads a backup and saves in this browser. **Load JSON** imports a backup.
 
 The browser save is kept in local storage on the current device. It is separate from the Windows executable's save file. JSON saves from the Windows v2, v3, and v4 game are supported.
+
+## License
+
+This project is released under the MIT License. See [LICENSE](LICENSE) for details.
